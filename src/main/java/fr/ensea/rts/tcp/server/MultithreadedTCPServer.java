@@ -1,16 +1,19 @@
-
 package fr.ensea.rts.tcp.server;
-import java.util.concurrent.atomic.AtomicInteger;
+
 import java.io.IOException;
 import java.net.ServerSocket;
 import java.net.Socket;
+import java.util.concurrent.atomic.AtomicInteger;
 
+/**
+ * Multithreaded TCP server using one thread per client.
+ */
 public class MultithreadedTCPServer {
 
     private final int port;
     private boolean running;
-
     private int nextClientId = 0;
+
     // Step 10: Thread-safe shared counters
     static final AtomicInteger activeClients = new AtomicInteger(0);
     static final AtomicInteger totalMessages = new AtomicInteger(0);
@@ -31,11 +34,12 @@ public class MultithreadedTCPServer {
     }
 
     /**
-     * Accepts client connections and creates a new thread for each client.
+     * Accepts client connections and creates
+     * a new thread for each client.
      */
     public void launch() {
 
-        try (ServerSocket serverSocket = new ServerSocket(port)) {
+        try (ServerSocket serverSocket = new ServerSocket(port, 500)) {
 
             running = true;
 
@@ -50,12 +54,9 @@ public class MultithreadedTCPServer {
                 // Assign a unique ID
                 int clientId = ++nextClientId;
 
-                // Create and start a new thread for this client
-                new ConnectionThread(clientSocket, clientId).start();
-
-                // Display the number of active threads
-                System.out.println(
-                        "Active threads: " + Thread.activeCount());
+                // Step 15: Pass the server reference
+                new ConnectionThread(
+                        clientSocket, clientId, this).start();
             }
 
         } catch (IOException e) {
@@ -63,12 +64,31 @@ public class MultithreadedTCPServer {
             System.err.println("Server error: " + e.getMessage());
 
         } finally {
+
             running = false;
         }
     }
 
+    /**
+     * Step 15: Displays thread and memory statistics.
+     */
+    synchronized void printThreadStats() {
+
+        Runtime runtime = Runtime.getRuntime();
+
+        System.out.println("=== Thread statistics ===");
+
+        System.out.println("Active threads: "
+                + Thread.activeCount());
+
+        System.out.println("Memory used: "
+                + (runtime.totalMemory() - runtime.freeMemory())
+                / 1024 + " KB");
+    }
+
     @Override
     public String toString() {
+
         return "MultithreadedTCPServer [port=" + port
                 + ", running=" + running + "]";
     }

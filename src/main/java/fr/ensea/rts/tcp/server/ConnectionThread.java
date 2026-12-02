@@ -17,13 +17,25 @@ public class ConnectionThread extends Thread {
     private final Socket clientSocket;
     private final int clientId;
 
+    // Step 15: Reference to the server
+    private final MultithreadedTCPServer server;
+
     private BufferedReader in;
     private PrintWriter out;
 
-    public ConnectionThread(Socket clientSocket, int clientId) {
+    /**
+     * Creates a dedicated thread for a client.
+     *
+     * @param clientSocket connected client socket
+     * @param clientId unique client identifier
+     * @param server associated TCP server
+     */
+    public ConnectionThread(Socket clientSocket, int clientId,
+                            MultithreadedTCPServer server) {
 
         this.clientSocket = clientSocket;
         this.clientId = clientId;
+        this.server = server;
 
         // Give the thread a meaningful name
         setName("ClientHandler-" + clientId);
@@ -39,6 +51,9 @@ public class ConnectionThread extends Thread {
         System.out.println("[" + LocalDateTime.now()
                 + "] Client #" + clientId
                 + " connected: " + clientSocket.getInetAddress());
+
+        // Step 15: Connection statistics
+        server.printThreadStats();
 
         try {
 
@@ -102,6 +117,9 @@ public class ConnectionThread extends Thread {
 
             System.out.println("Total messages: "
                     + MultithreadedTCPServer.totalMessages.get());
+
+            // Step 15: Disconnection statistics
+            server.printThreadStats();
         }
     }
 

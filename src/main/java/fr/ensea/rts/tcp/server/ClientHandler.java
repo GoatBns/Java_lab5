@@ -18,15 +18,22 @@ public class ClientHandler implements Runnable {
     private final Socket clientSocket;
     private final int clientId;
 
+    // Step 15: Reference to the server.
+    private final ThreadPoolTCPServer server;
+
     /**
      * Creates a handler for a client connection.
      *
      * @param clientSocket connected client socket
      * @param clientId unique client identifier
+     * @param server associated TCP server
      */
-    public ClientHandler(Socket clientSocket, int clientId) {
+    public ClientHandler(Socket clientSocket, int clientId,
+                         ThreadPoolTCPServer server) {
+
         this.clientSocket = clientSocket;
         this.clientId = clientId;
+        this.server = server;
     }
 
     /**
@@ -42,6 +49,9 @@ public class ClientHandler implements Runnable {
                 + " - Worker: "
                 + Thread.currentThread().getName());
 
+        // Step 15: Statistics at connection handling.
+        server.printThreadStats();
+
         try (
             BufferedReader in = new BufferedReader(
                 new InputStreamReader(
@@ -54,10 +64,10 @@ public class ClientHandler implements Runnable {
                     StandardCharsets.UTF_8), true)
         ) {
 
-            // Keep compatibility with the TP3 TCPClient.
-            // Send an empty history followed by the welcome message.
-           out.println("HISTORY 0");
-           out.println("Welcome! You are client #" + clientId);
+            // Send an empty history and a welcome message.
+            out.println("HISTORY 0");
+            out.println("Welcome! You are client #" + clientId);
+
             String message;
 
             // Read and echo client messages.
@@ -81,7 +91,11 @@ public class ClientHandler implements Runnable {
                     + " error: " + e.getMessage());
 
         } finally {
+
             cleanup();
+
+            // Step 15: Statistics at disconnection.
+            server.printThreadStats();
         }
     }
 

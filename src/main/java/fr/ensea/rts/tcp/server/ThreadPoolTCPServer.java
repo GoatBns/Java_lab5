@@ -1,4 +1,3 @@
-
 package fr.ensea.rts.tcp.server;
 
 import java.io.BufferedReader;
@@ -12,7 +11,7 @@ import java.util.concurrent.TimeUnit;
 
 /**
  * TCP server using a fixed-size thread pool
- * with graceful shutdown.
+ * with graceful shutdown and performance monitoring.
  */
 public class ThreadPoolTCPServer {
 
@@ -54,14 +53,13 @@ public class ThreadPoolTCPServer {
                 Executors.newFixedThreadPool(poolSize);
 
         try (ServerSocket serverSocket =
-                     new ServerSocket(port)) {
+                     new ServerSocket(port, 500)) {
 
             System.out.println("Thread Pool TCP Server started");
             System.out.println("Port: " + port);
             System.out.println("Pool size: " + poolSize);
             System.out.println("Type 'stop' to stop the server.");
 
-            // Start the console listener.
             startConsoleListener(serverSocket);
 
             while (!serverSocket.isClosed()) {
@@ -74,8 +72,10 @@ public class ThreadPoolTCPServer {
                     System.out.println(
                             "Accepted Client #" + clientId);
 
+                    // Step 15: Pass the server to the handler.
                     threadPool.execute(
-                            new ClientHandler(clientSocket, clientId));
+                            new ClientHandler(
+                                    clientSocket, clientId, this));
 
                 } catch (IOException e) {
 
@@ -96,9 +96,24 @@ public class ThreadPoolTCPServer {
     }
 
     /**
+     * Step 15: Displays thread and memory statistics.
+     */
+    synchronized void printThreadStats() {
+
+        Runtime runtime = Runtime.getRuntime();
+
+        System.out.println("=== Thread statistics ===");
+
+        System.out.println("Active threads: "
+                + Thread.activeCount());
+
+        System.out.println("Memory used: "
+                + (runtime.totalMemory() - runtime.freeMemory())
+                / 1024 + " KB");
+    }
+
+    /**
      * Listens for the stop command in a separate thread.
-     *
-     * @param serverSocket listening socket
      */
     private void startConsoleListener(ServerSocket serverSocket) {
 
@@ -136,8 +151,6 @@ public class ThreadPoolTCPServer {
 
     /**
      * Stops the thread pool and waits for clients to finish.
-     *
-     * @param threadPool executor service
      */
     private void shutdownPool(ExecutorService threadPool) {
 
@@ -173,8 +186,6 @@ public class ThreadPoolTCPServer {
 
     /**
      * Starts the server using optional CLI arguments.
-     *
-     * @param args optional port and pool size
      */
     public static void main(String[] args) {
 
