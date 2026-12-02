@@ -1,4 +1,3 @@
-
 package fr.ensea.rts.tcp.server;
 
 import java.io.BufferedReader;
@@ -12,8 +11,8 @@ import java.time.LocalDateTime;
 
 public class ConnectionThread extends Thread {
 
-    private Socket clientSocket;
-    private int clientId;
+    private final Socket clientSocket;
+    private final int clientId;
 
     private BufferedReader in;
     private PrintWriter out;
@@ -29,6 +28,9 @@ public class ConnectionThread extends Thread {
 
     @Override
     public void run() {
+
+        // Step 8: Increment the active client counter
+        MultithreadedTCPServer.activeClients++;
 
         // Log the connection
         System.out.println("[" + LocalDateTime.now()
@@ -50,8 +52,7 @@ public class ConnectionThread extends Thread {
                             StandardCharsets.UTF_8),
                     true);
 
-            // Send an empty history header for compatibility
-            // with the existing TCPClient protocol
+            // Send an empty history header
             out.println("HISTORY 0");
 
             // Send welcome message with client ID
@@ -61,6 +62,9 @@ public class ConnectionThread extends Thread {
 
             // Echo loop
             while ((message = in.readLine()) != null) {
+
+                // Step 8: Count every received message
+                MultithreadedTCPServer.totalMessages++;
 
                 // Stop if client sends quit
                 if (message.equalsIgnoreCase("quit")
@@ -85,6 +89,16 @@ public class ConnectionThread extends Thread {
         } finally {
 
             cleanup();
+
+            // Step 8: Decrement the active client counter
+            MultithreadedTCPServer.activeClients--;
+
+            // Step 8: Display shared counters
+            System.out.println("Active clients: "
+                    + MultithreadedTCPServer.activeClients);
+
+            System.out.println("Total messages: "
+                    + MultithreadedTCPServer.totalMessages);
         }
     }
 

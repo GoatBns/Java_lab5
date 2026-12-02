@@ -11,6 +11,9 @@ public class MultithreadedTCPServer {
     private boolean running;
 
     private int nextClientId = 0;
+    // Shared counters (not thread-safe).
+    static int activeClients = 0;
+    static int totalMessages = 0;
 
     /**
      * Creates a multithreaded server on the specified port.
