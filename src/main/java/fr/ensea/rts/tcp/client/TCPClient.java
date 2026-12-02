@@ -1,5 +1,5 @@
-package fr.ensea.rts.tcp.client;
 
+package fr.ensea.rts.tcp.client;
 
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
@@ -56,18 +56,33 @@ public class TCPClient {
             // Receive the message history
             receiveHistory(in);
 
+            // Receive and display the welcome message
+            String welcome = in.readLine();
+
+            if (welcome == null) {
+                System.out.println("Server closed the connection.");
+                return;
+            }
+
+            System.out.println(welcome);
+
             String message;
 
-            System.out.println("Enter a message or /quit to exit.");
+            System.out.println("Enter a message or quit to exit.");
 
             while ((message = keyboard.readLine()) != null) {
 
-                if (message.equals("/quit")) {
+                // Disconnect when the user enters quit or /quit
+                if (message.equalsIgnoreCase("quit")
+                        || message.equalsIgnoreCase("/quit")) {
+                    out.println("quit");
                     break;
                 }
 
+                // Send the message to the server
                 out.println(message);
 
+                // Receive the server's echo
                 String response = in.readLine();
 
                 if (response == null) {
