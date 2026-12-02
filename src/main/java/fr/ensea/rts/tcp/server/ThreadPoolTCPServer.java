@@ -1,13 +1,18 @@
+
 package fr.ensea.rts.tcp.server;
 
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
 import java.io.IOException;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 
 /**
- * TCP server using a fixed-size thread pool.
+ * TCP server using a fixed-size thread pool
+ * with graceful shutdown.
  */
 public class ThreadPoolTCPServer {
 
@@ -41,8 +46,7 @@ public class ThreadPoolTCPServer {
     }
 
     /**
-     * Starts the server and submits client connections
-     * to the thread pool.
+     * Starts the server and accepts client connections.
      */
     public void launch() {
 
@@ -52,33 +56,111 @@ public class ThreadPoolTCPServer {
         try (ServerSocket serverSocket =
                      new ServerSocket(port)) {
 
-            System.out.println(
-                    "Thread Pool TCP Server started");
-
+            System.out.println("Thread Pool TCP Server started");
             System.out.println("Port: " + port);
             System.out.println("Pool size: " + poolSize);
+            System.out.println("Type 'stop' to stop the server.");
 
-            while (true) {
+            // Start the console listener.
+            startConsoleListener(serverSocket);
 
-                Socket clientSocket = serverSocket.accept();
+            while (!serverSocket.isClosed()) {
 
-                int clientId = ++nextClientId;
+                try {
+                    Socket clientSocket = serverSocket.accept();
 
-                System.out.println(
-                        "Accepted Client #" + clientId);
+                    int clientId = ++nextClientId;
 
-                threadPool.execute(
-                        new ClientHandler(
-                                clientSocket, clientId));
+                    System.out.println(
+                            "Accepted Client #" + clientId);
+
+                    threadPool.execute(
+                            new ClientHandler(clientSocket, clientId));
+
+                } catch (IOException e) {
+
+                    if (!serverSocket.isClosed()) {
+                        throw e;
+                    }
+                }
             }
 
         } catch (IOException e) {
 
-            System.err.println("Server error: "
-                    + e.getMessage());
+            System.err.println("Server error: " + e.getMessage());
 
         } finally {
-            threadPool.shutdown();
+
+            shutdownPool(threadPool);
+        }
+    }
+
+    /**
+     * Listens for the stop command in a separate thread.
+     *
+     * @param serverSocket listening socket
+     */
+    private void startConsoleListener(ServerSocket serverSocket) {
+
+        Thread consoleThread = new Thread(() -> {
+
+            BufferedReader keyboard = new BufferedReader(
+                    new InputStreamReader(System.in));
+
+            try {
+                String command;
+
+                while ((command = keyboard.readLine()) != null) {
+
+                    if (command.trim().equalsIgnoreCase("stop")) {
+
+                        System.out.println("Stop command received.");
+                        System.out.println("Stopping new connections...");
+
+                        serverSocket.close();
+                        break;
+                    }
+                }
+
+            } catch (IOException e) {
+
+                System.err.println(
+                        "Console error: " + e.getMessage());
+            }
+
+        }, "ConsoleListener");
+
+        consoleThread.setDaemon(true);
+        consoleThread.start();
+    }
+
+    /**
+     * Stops the thread pool and waits for clients to finish.
+     *
+     * @param threadPool executor service
+     */
+    private void shutdownPool(ExecutorService threadPool) {
+
+        threadPool.shutdown();
+
+        System.out.println("Waiting for clients to finish...");
+
+        try {
+
+            while (!threadPool.awaitTermination(
+                    5, TimeUnit.SECONDS)) {
+
+                System.out.println("Clients are still active...");
+            }
+
+            System.out.println("All clients have finished.");
+            System.out.println("Server stopped gracefully.");
+
+        } catch (InterruptedException e) {
+
+            Thread.currentThread().interrupt();
+
+            System.err.println("Shutdown wait interrupted.");
         }
     }
 
