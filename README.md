@@ -1,13 +1,29 @@
-# Java Lab 5 - Multithreaded TCP Server
+# \## Unit Testing and Code Coverage
 
-## Project description
-Implementation of a multithreaded TCP server, thread safety,
-resource management and thread pool in Java.
+# 
 
-## Work distribution
-- Douae: Steps 1 to 7.
-- Rania: Steps 8 to 15.
+# The project uses JUnit 5 for unit and integration testing and JaCoCo for code coverage analysis.
 
-## Requirements
-- Java JDK 25
-- Git
+# 
+
+# \### Tests
+
+# 
+
+# \- `MessageHistoryTest`: message storage, ordering and encapsulation.
+
+# \- `ThreadPoolTCPServerTest`: server configuration and invalid pool sizes.
+
+# \- `ClientConnectionTest`: TCP communication, welcome messages, echo responses, client disconnection, socket cleanup and atomic counters.
+
+# 
+
+### Code Coverage - JaCoCo
+
+The addition of TCP integration tests increased the overall
+instruction coverage from 4% to 25%, with 42% coverage
+for the server package.
+
+![JaCoCo Coverage Report](docs/images/jacoco-coverage.png)
+
+*Figure: JaCoCo coverage report after integration testing.*
