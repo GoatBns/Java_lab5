@@ -1,6 +1,6 @@
 
 package fr.ensea.rts.tcp.server;
-
+import java.util.concurrent.atomic.AtomicInteger;
 import java.io.IOException;
 import java.net.ServerSocket;
 import java.net.Socket;
@@ -11,9 +11,9 @@ public class MultithreadedTCPServer {
     private boolean running;
 
     private int nextClientId = 0;
-    // Shared counters (not thread-safe).
-    static int activeClients = 0;
-    static int totalMessages = 0;
+    // Step 10: Thread-safe shared counters
+    static final AtomicInteger activeClients = new AtomicInteger(0);
+    static final AtomicInteger totalMessages = new AtomicInteger(0);
 
     /**
      * Creates a multithreaded server on the specified port.

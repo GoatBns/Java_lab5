@@ -9,6 +9,9 @@ import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 
+/**
+ * Handles a client connection in a dedicated thread.
+ */
 public class ConnectionThread extends Thread {
 
     private final Socket clientSocket;
@@ -29,8 +32,8 @@ public class ConnectionThread extends Thread {
     @Override
     public void run() {
 
-        // Step 8: Increment the active client counter
-        MultithreadedTCPServer.activeClients++;
+        // Step 10: Atomic increment
+        MultithreadedTCPServer.activeClients.incrementAndGet();
 
         // Log the connection
         System.out.println("[" + LocalDateTime.now()
@@ -63,8 +66,8 @@ public class ConnectionThread extends Thread {
             // Echo loop
             while ((message = in.readLine()) != null) {
 
-                // Step 8: Count every received message
-                MultithreadedTCPServer.totalMessages++;
+                // Step 10: Atomic message counter
+                MultithreadedTCPServer.totalMessages.incrementAndGet();
 
                 // Stop if client sends quit
                 if (message.equalsIgnoreCase("quit")
@@ -90,18 +93,21 @@ public class ConnectionThread extends Thread {
 
             cleanup();
 
-            // Step 8: Decrement the active client counter
-            MultithreadedTCPServer.activeClients--;
+            // Step 10: Atomic decrement
+            MultithreadedTCPServer.activeClients.decrementAndGet();
 
-            // Step 8: Display shared counters
+            // Display shared counters
             System.out.println("Active clients: "
-                    + MultithreadedTCPServer.activeClients);
+                    + MultithreadedTCPServer.activeClients.get());
 
             System.out.println("Total messages: "
-                    + MultithreadedTCPServer.totalMessages);
+                    + MultithreadedTCPServer.totalMessages.get());
         }
     }
 
+    /**
+     * Closes client streams and socket.
+     */
     private void cleanup() {
 
         try {
