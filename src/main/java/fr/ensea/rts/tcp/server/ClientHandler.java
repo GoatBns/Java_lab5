@@ -55,9 +55,9 @@ public class ClientHandler implements Runnable {
         ) {
 
             // Keep compatibility with the TP3 TCPClient.
-            out.println("HISTORY 1");
-            out.println("Welcome Client #" + clientId);
-
+            // Send an empty history followed by the welcome message.
+           out.println("HISTORY 0");
+           out.println("Welcome! You are client #" + clientId);
             String message;
 
             // Read and echo client messages.
