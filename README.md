@@ -217,10 +217,17 @@ shutdown and performance were also tested manually.
 
 The Git commit history provides the progressive
 implementation of the different lab steps.
+## Lab Report
+
+The complete lab report includes the implementation steps,
+experimental results, screenshots and performance analysis.
+
+[Download the Lab 5 Report (PDF)](docs/Lab5_Report.pdf)
 
 ## Authors
 
 - Rania BENSLIMA
 - Douae
+
 
 ENSEA - 3RTS - Network Programming Lab
